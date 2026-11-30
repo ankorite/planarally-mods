@@ -82,6 +82,11 @@ export function modApiFeatures(api: unknown): { level: string; features: string[
     if (isFn(at(api, "compendium", "getEntries"))) features.push("compendium.getEntries");
     if (isFn(at(api, "systems", "customData", "loadAndDropState"))) features.push("customData.loadAndDropState");
     if (isFn(at(api, "dice", "roll")) && isFn(at(api, "compendium", "getEntries"))) level = "0.6+";
+    // 0.7: access levels on DataBlocks, mods sharing APIs, the typed access and modal systems.
+    if (isFn(at(api, "provideApi"))) features.push("provideApi");
+    if (isFn(at(api, "systems", "access", "hasAccessTo"))) features.push("access system");
+    if (isFn(at(api, "ui", "modals", "add"))) features.push("modals");
+    if (isFn(at(api, "provideApi")) && isFn(at(api, "compendium", "getEntry")) && level === "0.6+") level = "0.7+";
     return { level, features };
 }
 

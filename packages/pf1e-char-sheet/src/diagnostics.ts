@@ -12,8 +12,9 @@
 
 import type { GameApi } from "@planarally/mod-api";
 
+import { describeSheetAccess, isCharacterShape, sheetAccess } from "./access";
 import { buildElements, CD_SOURCE } from "./customdata";
-import type { PF1Character } from "./data";
+import { DATA_BLOCK_NAME, type PF1Character } from "./data";
 import { trackedKeys } from "./resources";
 import { hasNativeDice, resolveFormula } from "./roll";
 import { rulesStatus } from "./rules";
@@ -485,7 +486,9 @@ function timeout(ms: number): Promise<never> {
 // ---------------------------------------------------------------------------------------
 
 /** Every API function the sheet calls, by path from `api`. */
-const REQUIRED_API: [path: string, usedFor: string][] = [
+// The third entry, when there, is what replaces the function on newer servers: then it is only needed
+// without that ("dice API": mod API 0.6's api.dice.roll; "typed Custom Data": 0.7's customData state).
+const REQUIRED_API: [path: string, usedFor: string, replacedBy?: "dice API" | "typed Custom Data"][] = [
     ["getShape", "tab filter, tracker sync"],
     ["getGlobalId", "Custom Data, DataBlock"],
     ["getOrLoadDataBlock", "tracker -> sheet HP"],
@@ -501,20 +504,20 @@ const REQUIRED_API: [path: string, usedFor: string][] = [
     ["systems.auras.add", "auras"],
     ["systems.auras.update", "auras"],
     ["systems.auras.remove", "auras"],
-    ["systems.customData.export", "Custom Data, rolls"],
+    ["systems.customData.export", "Custom Data, rolls", "typed Custom Data"],
     ["systems.customData.addElement", "Custom Data"],
     ["systems.customData.updateValue", "Custom Data"],
     ["systems.customData.removeElement", "Custom Data"],
-    ["systems.customData.loadState", "dice panel rolls"],
-    ["systems.customData.dropState", "dice panel rolls"],
-    ["systems.dice.loadSystems", "rolls"],
-    ["systems.dice.getSystem", "quick rolls"],
-    ["systems.dice.setInput", "dice panel rolls"],
-    ["systems.dice.addToHistory", "quick roll result popup"],
-    ["systems.dice.showResults", "quick roll result popup"],
-    ["systems.players.getCurrentPlayer", "quick roll history name"],
+    ["systems.customData.loadState", "dice panel rolls", "dice API"],
+    ["systems.customData.dropState", "dice panel rolls", "dice API"],
+    ["systems.dice.loadSystems", "rolls", "dice API"],
+    ["systems.dice.getSystem", "quick rolls", "dice API"],
+    ["systems.dice.setInput", "dice panel rolls", "dice API"],
+    ["systems.dice.addToHistory", "quick roll result popup", "dice API"],
+    ["systems.dice.showResults", "quick roll result popup", "dice API"],
+    ["systems.players.getCurrentPlayer", "quick roll history name", "dice API"],
     ["systems.properties.setName", "token rename on import"],
-    ["gameplay.activateTool", "dice panel rolls"],
+    ["gameplay.activateTool", "dice panel rolls", "dice API"],
 ];
 
 const ENGINE_FUNCTIONS = ["parse", "roll", "evaluate", "collect"];
@@ -567,9 +570,15 @@ export async function buildHealthCheck(
 
     let engine: unknown;
     await section("PlanarAlly API functions the sheet uses", async () => {
-        for (const [path, usedFor] of REQUIRED_API) {
+        const replacements = {
+            "dice API": hasNativeDice(api),
+            "typed Custom Data": getPath(api, "systemsState.customData.readonly.data") instanceof Map,
+        };
+        for (const [path, usedFor, replacedBy] of REQUIRED_API) {
             const present = typeof getPath(api, path) === "function";
             if (present) ok(`${pad("OK", 8)}${pad(path, 36)}${usedFor}`);
+            else if (replacedBy && replacements[replacedBy])
+                ok(`${pad("n/a", 8)}${pad(path, 36)}not needed: ${replacedBy}`);
             else bad(`${pad("MISSING", 8)}${pad(path, 36)}${usedFor}`);
         }
         const dice = system(api, "dice");
@@ -704,6 +713,20 @@ export async function buildHealthCheck(
     await section("Rules text", () => {
         ok(rulesStatus(api as GameApi));
         ok(`this sheet's data: ${Math.round(JSON.stringify(character).length / 1024)} KB`);
+    });
+
+    await section("Sheet access", () => {
+        const g = api as GameApi;
+        const shapeGlobal = shapeId === undefined ? undefined : g.getGlobalId(shapeId as never);
+        const block = shapeGlobal
+            ? g.getDataBlock({ category: "shape", shape: shapeGlobal, name: DATA_BLOCK_NAME })
+            : undefined;
+        const character = shapeId !== undefined && isCharacterShape(g, shapeId as never);
+        const want = sheetAccess(character);
+        ok(`this sheet: ${describeSheetAccess(block)}`);
+        ok(
+            `should be: read ${want.read}, write ${want.write} (${character ? "a character's owners" : "a monster or NPC: DM only"})`,
+        );
     });
 
     await section("Trackers (x/day, x/round, spell slots)", () => {

@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## [2026-11-30]
+
+- pf1e-char-sheet v1.1.0-beta.3:
+    - built against mod API 0.7 (`@planarally/mod-api` ^0.7.0); older servers keep working with what they have
+    - the workarounds for things 0.7 now types use the official API, each still checked at runtime for older
+      servers: the DM check, DataBlock access levels, `provideApi`, the compendium panel system, renaming the
+      token, trackers (`getAll` / `add`), and reading a token's Custom Data (`systemsState.customData`, with
+      `customData.export()` as the fallback)
+    - the Health check recognises mod API 0.7, and no longer reports the functions only older servers need
+      (the dice panel, the 2d engine, `customData.export`) as missing on a server that has their replacement
+
+## [2026-11-12]
+
+- pf1e-char-sheet v1.1.0-beta.2, for PlanarAlly's November `dev` additions (each only takes effect on a
+  server that has it; older servers are unchanged):
+    - DataBlock access levels: a monster's or NPC's sheet is made DM-only on the server, so a player
+      with edit access to the token can't read its stat block. New ones are created that way, older ones
+      switch when the DM opens them, and a token that became a character gets its owners' access back.
+      The Health check shows the sheet's access
+    - `provideApi`: other mods can read a token's sheet (adjusted or as stored), its roll field names
+      and rules text through `getModApi("pf1e-sheet")`; read-only, and a monster's sheet is DM-only
+
 ## [2026-10-16]
 
 - pf1e-char-sheet v1.1.0-beta.1:

@@ -67,5 +67,15 @@ describe("server version", () => {
                 systems: { customData: { loadAndDropState: fn } },
             }),
         ).toBe("0.6+ (compendium, Modal, dice API, compendium.getEntries, customData.loadAndDropState)");
+        expect(
+            formatModApi({
+                compendium: { register: fn, getEntries: fn, getEntry: fn },
+                components: { Modal: {} },
+                dice: { roll: fn },
+                provideApi: fn,
+                systems: { access: { hasAccessTo: fn } },
+                ui: { modals: { add: fn } },
+            }),
+        ).toBe("0.7+ (compendium, Modal, dice API, compendium.getEntries, provideApi, access system, modals)");
     });
 });
