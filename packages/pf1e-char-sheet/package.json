@@ -1,15 +1,17 @@
 {
     "name": "@planarally/pf1e-char-sheet",
-    "version": "1.1.0-beta.3",
+    "version": "1.1.0-beta.4",
     "private": true,
     "license": "MIT",
     "files": [
-        "dist"
+        "dist",
+        "src/public.ts"
     ],
     "type": "module",
     "module": "./dist/pf1e-char-sheet.js",
     "exports": {
         ".": {
+            "types": "./src/public.ts",
             "import": "./dist/pf1e-char-sheet.js"
         }
     },

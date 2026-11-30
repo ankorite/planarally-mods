@@ -47,7 +47,17 @@ import {
     trackedKeys,
     usesLeft,
 } from "./resources";
-import { MissingFieldsError, RollError, hasNativeDice, openInDicePanel, rollFormula, rollNative } from "./roll";
+import {
+    MissingFieldsError,
+    RollError,
+    applyRollTwice,
+    hasNativeDice,
+    openInDicePanel,
+    rollFormula,
+    rollNative,
+    rollTwiceFor,
+    type RollTwice,
+} from "./roll";
 import { moveRulesToCompendium, rulesReady, ruleText } from "./rules";
 import AdjustmentsTab from "./sheet/AdjustmentsTab.vue";
 import { isHiddenIn, type ConfigList } from "./sheet/config";
@@ -70,6 +80,13 @@ const { data, load, save, write } = api.useShapeDataBlock<PF1Character>(DATA_BLO
 // What the sheet shows: the stored character with its enabled adjustments applied (adjustments.ts).
 // Everything displayed reads `view`; edits (current HP, macro and adjustment choices) go to `data`.
 const view = computed(() => applyAdjustments(data.value));
+
+// The token whose sheet this is: `shape` for a sheet window (SheetWindow.vue), else the token whose edit
+// dialog this tab is in (PlanarAlly's focused shape).
+const props = defineProps<{ shape?: LocalId }>();
+
+// This sheet's own key for keeping its token's Custom Data loaded (customdata.ts).
+const leaseKey = `pf1e-sheet:${Math.random().toString(36).slice(2, 10)}`;
 
 // The shape currently shown in the sheet, tracked separately from the DataBlock above
 // because the tracker API is keyed by LocalId, not by the GlobalId the DataBlock uses.
@@ -95,7 +112,7 @@ function refreshLease(): void {
     const id = currentLocalId.value;
     if (id === undefined) return;
     try {
-        releaseLease = holdCustomDataLease(api, id);
+        releaseLease = holdCustomDataLease(api, id, leaseKey);
     } catch (e) {
         console.error("[pf1e-sheet] couldn't hold the Custom Data lease", e);
     }
@@ -103,11 +120,11 @@ function refreshLease(): void {
 
 onBeforeUnmount(() => releaseLease?.());
 
-// The sheet shows the focused shape: the token whose edit dialog this tab is in. (Not the active
-// character: a monster/NPC token isn't a character, and the active character needn't be the token
-// being edited.)
+// The sheet shows its window's token, or else the focused shape: the token whose edit dialog this tab
+// is in. (Not the active character: a monster/NPC token isn't a character, and the active character
+// needn't be the token being edited.)
 watch(
-    () => api.systemsState.selected.reactive.focus,
+    () => props.shape ?? api.systemsState.selected.reactive.focus,
     (shape) => {
         if (shape === undefined) return;
         load(shape);
@@ -842,8 +859,18 @@ const rolling = ref(false);
 /** The Custom Data field names the buttons roll against, as the exporter names them. */
 const sheetNames = computed(() => buildSheet(data.value).names);
 
-async function doRoll(label: string, formula: string): Promise<void> {
+// Alt-click rolls a d20 twice and keeps the higher, Ctrl- (Cmd-) click the lower (roll.ts). Every click
+// on the sheet notes its keys first (a capture listener on the sheet), and the roll it starts uses them.
+let clickRollTwice: RollTwice | undefined;
+
+function noteRollKeys(event: MouseEvent): void {
+    clickRollTwice = rollTwiceFor(event);
+}
+
+async function doRoll(rollLabel: string, rollFormulaText: string): Promise<void> {
     if (rolling.value) return;
+    const { formula, label } = applyRollTwice(rollFormulaText, rollLabel, clickRollTwice);
+    clickRollTwice = undefined;
     rolling.value = true;
     const shape = currentLocalId.value;
 
@@ -1228,7 +1255,7 @@ provide(SHEET_CONTEXT, {
 </script>
 
 <template>
-    <div id="pf1e-sheet" :style="widthStyle">
+    <div id="pf1e-sheet" :style="widthStyle" @click.capture="noteRollKeys">
         <div v-if="availableUpdate" class="update-banner">
             PF1e sheet {{ availableUpdate }} is available (you have {{ modVersion }}).
             <a :href="RELEASES_URL" target="_blank" rel="noopener noreferrer">Download it from GitHub Releases</a>
@@ -1284,6 +1311,9 @@ provide(SHEET_CONTEXT, {
             <label v-if="rollMode === 'quick' && !nativeDice" class="roll-toggle">
                 <input v-model="showResultCard" type="checkbox" /> Result popup
             </label>
+            <span class="roll-hint" title="PF1's roll twice and take the better (or worse) result">
+                Alt-click: roll twice, keep the higher · Ctrl-click: the lower
+            </span>
             <span v-if="rollStatus" class="roll-status">{{ rollStatus }}</span>
         </div>
 

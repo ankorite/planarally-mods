@@ -116,7 +116,10 @@ The workflow refuses a tag that doesn't match the version in `mod.toml`.
   PlanarAlly's compendium
 - `src/duplicate.ts` — duplicates a monster/NPC token together with its sheet
 - `src/access.ts` — DM / character checks, and who may read and write each token's sheet
-- `src/modapi.ts` — the read-only API other mods can use (see For other mods)
+- `src/modapi.ts` — the read-only API other mods can use (see For other mods and `USAGE.md`), and
+  `src/public.ts`, its types for other mods in this repository
+- `src/sheet/window.ts`, `src/sheet/SheetWindow.vue` — the sheet in a window of its own, from a token's
+  right-click menu
 - `src/serverinfo.ts` — PlanarAlly's version and mod API features, for the Diagnostics reports
 
 ## Importing from Hero Lab
@@ -244,6 +247,14 @@ skills and a character's specials is stored **once per campaign** instead of on 
 - A server without the compendium keeps the text on each sheet, as before.
 - The Diagnostics health check reports the compendium's size, how many rules aren't confirmed on the
   server yet, and this sheet's size.
+
+## Sheet window
+
+On a PlanarAlly with mod API 0.7, a token's right-click menu has **PF1e sheet**: it opens the sheet in
+a window of its own, outside the token's edit dialog, that stays open while you play. Drag it by its
+title bar; Escape or ✕ closes it. It is the same sheet as the tab, for whoever may open the tab: a
+character's owners (and the DM), a monster's or NPC's DM only. The edit dialog's tab still works as
+before, and is the only way in on older servers.
 
 ## Monsters and NPCs
 
@@ -422,6 +433,12 @@ On an older server the two modes are:
 - **Quick roll**: rolled immediately and shown only to you. With **Result popup** on (the default),
   PlanarAlly's result card opens and the roll is added to your dice history.
 
+**Roll twice:** Alt-click a d20 roll button to roll the d20 twice and keep the higher, Ctrl-click (Cmd
+on a Mac) to keep the lower - PF1's "roll twice and take the better (worse) result" from fortune and
+misfortune effects, some feats and spells. Only d20 rolls change (`1d20 + {Will}` becomes
+`2d20kh1 + {Will}`); a damage roll rolls as usual. Both dice show in the result, and the natural 20 / 1
+animation looks at the one kept.
+
 Crit confirmation, crit multipliers and per-weapon crit ranges are not handled; **Dmg** rolls the base
 damage formula (the `Roll Damage <weapon>` macro).
 
@@ -530,26 +547,17 @@ Wide tables scroll inside their own container.
 
 ## For other mods
 
-On a PlanarAlly with `provideApi` (mod API 0.7), the sheet offers a read-only
-API to other mods under its tag, `pf1e-sheet`. A combat tracker or a homebrew-rules mod can read a
-character's numbers without parsing Hero Lab files itself:
+On a PlanarAlly with mod API 0.7, the sheet offers a read-only API to other mods under its tag,
+`pf1e-sheet`: a token's character (as the sheet shows it, or as imported), its Custom Data field names
+for rolls, and rules text. A combat tracker or a homebrew-rules mod can use a character's numbers
+without parsing Hero Lab files itself:
 
 ```ts
-const pf1e = api.getModApi<Pf1eSheetApi>("pf1e-sheet"); // undefined while the sheet isn't loaded
+import type { Pf1eSheetApi } from "@planarally/pf1e-char-sheet";
 
-const character = await pf1e?.getCharacter(shape); // as the sheet shows it: adjustments applied
-const stored = await pf1e?.getCharacter(shape, { adjusted: false }); // the import as stored
-const fields = await pf1e?.getRollFields(shape); // Custom Data names for rolls
-await api.dice.roll(`1d20 + {${fields!.will}}`, { shape, label: "Will save" });
-pf1e?.ruleText("feat", "Power Attack"); // full rules text from the "PF1e (Hero Lab)" compendium
+const pf1e = api.getModApi<Pf1eSheetApi>("pf1e-sheet");
+const character = await pf1e?.getCharacter(shape);
 ```
 
-- `getModApi` is reactive: use it in a `computed` or `watch` to follow the sheet mod loading or
-  unloading.
-- `getCharacter` returns a copy in the sheet's `PF1Character` format (`src/data.ts`), or undefined
-  when the token has no imported sheet or the user may not read it. A monster's or NPC's sheet is only
-  given to the DM.
-- `getRollFields` gives the field names the sheet exports for that token: ability modifiers,
-  initiative, saves, CMB, one per skill and one per attack (`SheetNames` in `src/customdata.ts`).
-- Nothing in it changes a sheet. `apiVersion` (now 1) goes up if a change could break a mod using
-  it; the interface is `Pf1eSheetApi` in `src/modapi.ts`, to copy into your own mod.
+See [USAGE.md](USAGE.md) for the details: setup, what a character holds, rolling against its fields,
+and who may read which sheet.

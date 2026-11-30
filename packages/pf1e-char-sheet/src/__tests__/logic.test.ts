@@ -6,7 +6,7 @@ import { buildSheet, cdName, damageFormula, iterativeBonuses, ordinal } from "..
 import { holdCustomDataLease, syncCustomData } from "../customdata";
 import { emptyCharacter, type AdjustmentEffect, type PF1Character } from "../data";
 import { carryUsesLeft, refillsDaily, resourceLabel, trackedKeys, usesLeft } from "../resources";
-import { MissingFieldsError, RollError, hasNativeDice, rollNative } from "../roll";
+import { MissingFieldsError, RollError, applyRollTwice, hasNativeDice, rollNative, rollTwiceFor } from "../roll";
 import { defensiveBonus, defensiveDc, guessSpellFormula } from "../spells";
 import { compareVersions, tomlVersion } from "../updates";
 
@@ -354,5 +354,25 @@ describe("mod API 0.6", () => {
             expect(out).toMatchObject({ added: 1, updated: 1, removed: 1 });
             expect(log).toEqual(["update 1=4", "add New", "remove 2"]); // "Mine" (another source) untouched
         }
+    });
+});
+
+describe("rolling twice", () => {
+    it("reads the click's keys: Alt the higher, Ctrl or Cmd the lower", () => {
+        expect(rollTwiceFor({ altKey: true, ctrlKey: false, metaKey: false })).toBe("higher");
+        expect(rollTwiceFor({ altKey: false, ctrlKey: true, metaKey: false })).toBe("lower");
+        expect(rollTwiceFor({ altKey: false, ctrlKey: false, metaKey: true })).toBe("lower");
+        expect(rollTwiceFor({ altKey: false, ctrlKey: false, metaKey: false })).toBeUndefined();
+    });
+
+    it("rolls a leading d20 twice and leaves anything else alone", () => {
+        expect(applyRollTwice("1d20 + {Will}", "Will save", "higher")).toEqual({
+            formula: "2d20kh1 + {Will}",
+            label: "Will save (rolled twice, higher)",
+        });
+        expect(applyRollTwice("1d20 + {Atk sword} - 5", "Attack", "lower").formula).toBe("2d20kl1 + {Atk sword} - 5");
+        expect(applyRollTwice("2d6 + 4", "Damage", "higher")).toEqual({ formula: "2d6 + 4", label: "Damage" });
+        expect(applyRollTwice("1d200", "Odd", "higher").formula).toBe("1d200");
+        expect(applyRollTwice("1d20 + 3", "Plain", undefined)).toEqual({ formula: "1d20 + 3", label: "Plain" });
     });
 });
