@@ -689,6 +689,11 @@
         .roll-status {
             font-weight: bold;
         }
+
+        .roll-hint {
+            color: #777;
+            font-size: 0.72rem;
+        }
     }
 
     .roll-cell {
@@ -918,5 +923,61 @@
 
     &.pinned {
         border-color: #7a2940;
+    }
+}
+
+// The sheet in a window of its own (SheetWindow.vue), opened from a token's right-click menu.
+.pf1e-sheet-window {
+    position: fixed;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    background: white;
+    color: #111;
+    border: 1px solid #111;
+    border-radius: 6px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    pointer-events: auto;
+
+    .pf1e-window-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+        background: #111;
+        color: white;
+        cursor: grab;
+        user-select: none;
+        font: bold 0.85rem sans-serif;
+    }
+
+    .pf1e-window-bar:active {
+        cursor: grabbing;
+    }
+
+    .pf1e-window-title {
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pf1e-window-close {
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 1rem;
+        line-height: 1;
+        padding: 0.15rem 0.35rem;
+        cursor: pointer;
+    }
+
+    // The sheet's own height cap leaves room for the window bar.
+    #pf1e-sheet {
+        max-height: calc(100vh - 10rem);
+        max-width: calc(100vw - 16px);
     }
 }

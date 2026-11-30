@@ -7,6 +7,8 @@ import { DATA_BLOCK_NAME, emptyCharacter, type PF1Character } from "./data";
 import { diagState, exposeDebugHandle, installBusListeners, note, removeDebugHandle } from "./diagnostics";
 import { provideSheetApi } from "./modapi";
 import { disposeRules, initRules } from "./rules";
+import SheetWindow from "./sheet/SheetWindow.vue";
+import { installSheetWindow } from "./sheet/window";
 import { isHpTrackerName } from "./trackers";
 
 // Shared game API handle, set in initGame and used throughout the mod.
@@ -24,6 +26,7 @@ function init(meta: ApiModMeta): void {
 
 let modTag: string | undefined;
 let stopProvidingApi: (() => void) | undefined;
+let removeSheetWindow: (() => void) | undefined;
 
 function initGame(gameApi: GameApi): void {
     api = gameApi;
@@ -43,6 +46,9 @@ function initGame(gameApi: GameApi): void {
     } catch (e) {
         console.warn("[pf1e-sheet] natural 20/1 effect couldn't start", e);
     }
+
+    // The sheet in a window of its own, from a token's right-click menu (sheet/window.ts; mod API 0.7).
+    removeSheetWindow = installSheetWindow(api, SheetWindow);
 
     // Other mods can read the sheet (modapi.ts), on a PlanarAlly with provideApi.
     stopProvidingApi = provideSheetApi(api, modVersion);
@@ -65,6 +71,8 @@ function dispose(): void {
     removeDebugHandle();
     stopProvidingApi?.();
     stopProvidingApi = undefined;
+    removeSheetWindow?.();
+    removeSheetWindow = undefined;
     disposeRules();
     disposeCritWatcher();
 }

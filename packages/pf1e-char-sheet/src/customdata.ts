@@ -376,20 +376,21 @@ export function removeCustomData(api: GameApi, shape: LocalId): CdOutcome {
 // selected one. Holding our own lease for the sheet's token means a formula placed in the dice panel
 // still resolves if the token is deselected before you press Enter. (loadState/dropState are PA's
 // own lease calls: loadState(shape, key) adds the key, and the data is released when the last key is
-// dropped, so dropping only the key we added can't disturb anyone else's.)
+// dropped, so dropping only the key we added can't disturb anyone else's.) Each open sheet - the edit
+// dialog's tab, a sheet window - holds its own key, so one can't release the other's token.
 const LEASE_KEY = "pf1e-sheet";
 
-export function holdCustomDataLease(api: GameApi, shape: LocalId): () => void {
+export function holdCustomDataLease(api: GameApi, shape: LocalId, source = LEASE_KEY): () => void {
     // Mod API 0.6: loadAndDropState(ids, source) sets the shapes a source holds; an empty set releases.
     const typed = (api.systems as Partial<GameApi["systems"]>).customData;
     if (typeof typed?.loadAndDropState === "function") {
-        typed.loadAndDropState(new Set([shape]), LEASE_KEY);
+        typed.loadAndDropState(new Set([shape]), source);
         let released = false;
         return () => {
             if (released) return;
             released = true;
             try {
-                typed.loadAndDropState(new Set(), LEASE_KEY);
+                typed.loadAndDropState(new Set(), source);
             } catch {
                 /* nothing useful to do if PA objects to a release */
             }
@@ -404,13 +405,13 @@ export function holdCustomDataLease(api: GameApi, shape: LocalId): () => void {
         }
     ).customData;
     if (!cd || typeof cd.loadState !== "function" || typeof cd.dropState !== "function") return () => undefined;
-    cd.loadState(shape, LEASE_KEY);
+    cd.loadState(shape, source);
     let released = false;
     return () => {
         if (released) return;
         released = true;
         try {
-            cd.dropState?.(shape, LEASE_KEY);
+            cd.dropState?.(shape, source);
         } catch {
             /* nothing useful to do if PA objects to a release */
         }

@@ -330,3 +330,34 @@ export async function rollNative(
         throw new MissingFieldsError(fields, message);
     }
 }
+
+// ---- rolling twice -----------------------------------------------------------------------------------
+
+/** Roll a d20 twice and keep the higher (Alt-click) or the lower (Ctrl- or Cmd-click). */
+export type RollTwice = "higher" | "lower";
+
+/** Which way a click asks to roll twice, from its modifier keys. */
+export function rollTwiceFor(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean }): RollTwice | undefined {
+    if (event.altKey) return "higher";
+    if (event.ctrlKey || event.metaKey) return "lower";
+    return undefined;
+}
+
+/**
+ * A d20 roll rolled twice, keeping the higher or the lower: PF1's "roll twice and take the better
+ * (worse) result" - fortune and misfortune effects, some feats and spells. Only a formula that starts
+ * with a single d20 changes ("1d20 + {Will}" -> "2d20kh1 + {Will}"); damage and anything else is
+ * rolled as it is. Both dice show in the result, and the natural 20 / 1 animation looks at the kept one.
+ */
+export function applyRollTwice(
+    formula: string,
+    label: string,
+    twice: RollTwice | undefined,
+): { formula: string; label: string } {
+    const lead = /^\s*1d20(?![\d])/i;
+    if (!twice || !lead.test(formula)) return { formula, label };
+    return {
+        formula: formula.replace(lead, twice === "higher" ? "2d20kh1" : "2d20kl1"),
+        label: `${label} (rolled twice, ${twice})`,
+    };
+}

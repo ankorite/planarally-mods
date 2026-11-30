@@ -2,6 +2,15 @@
 
 ## [2026-11-30]
 
+- pf1e-char-sheet v1.1.0-beta.4, ideas from upstream's 5e sheet:
+    - **PF1e sheet** in a token's right-click menu opens the sheet in a window of its own (mod API 0.7's
+      modals), draggable and closed with Escape, for whoever may open the sheet's tab
+    - Alt-click a d20 roll to roll it twice and keep the higher, Ctrl- (Cmd-) click to keep the lower
+    - `USAGE.md` for other mods using the sheet's API, and its types importable from the package
+      (`import type { Pf1eSheetApi } from "@planarally/pf1e-char-sheet"`)
+    - each open sheet (tab or window) keeps its own token's Custom Data loaded, so one can't release
+      the other's
+
 - pf1e-char-sheet v1.1.0-beta.3:
     - built against mod API 0.7 (`@planarally/mod-api` ^0.7.0); older servers keep working with what they have
     - the workarounds for things 0.7 now types use the official API, each still checked at runtime for older
