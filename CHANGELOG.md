@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [2026-11-30]
+
+- pf1e-char-sheet v1.1.0-beta.3:
+    - built against mod API 0.7 (`@planarally/mod-api` ^0.7.0); older servers keep working with what they have
+    - the workarounds for things 0.7 now types use the official API, each still checked at runtime for older
+      servers: the DM check, DataBlock access levels, `provideApi`, the compendium panel system, renaming the
+      token, trackers (`getAll` / `add`), and reading a token's Custom Data (`systemsState.customData`, with
+      `customData.export()` as the fallback)
+    - the Health check recognises mod API 0.7, and no longer reports the functions only older servers need
+      (the dice panel, the 2d engine, `customData.export`) as missing on a server that has their replacement
+
 ## [2026-11-12]
 
 - pf1e-char-sheet v1.1.0-beta.2, for PlanarAlly's November `dev` additions (each only takes effect on a

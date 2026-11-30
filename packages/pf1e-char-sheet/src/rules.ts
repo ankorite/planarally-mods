@@ -101,23 +101,18 @@ function confirmAll(data: RuleData | undefined): void {
     for (const [id, entry] of Object.entries(data?.entries ?? {})) confirmed.set(id, entry.body);
 }
 
-/** PlanarAlly's compendium system (runtime only; the mod API types just `register`). */
-interface CompendiumSystem {
-    getEntry?: (ref: string) => { body?: string } | undefined;
-    listEntries?: () => { id: string; mod: string; book: string; ref: string; body?: string }[];
-    openRuleAt?: (ref: string, x: number, y: number) => void;
-    toggle?: () => void;
-}
-
 /**
- * PlanarAlly's compendium system: from the mod API's systems, else from the `systems` PlanarAlly puts on
- * `window` (the same registry). Some PlanarAlly versions don't hand it to mods; then this is undefined
- * and the sheet works the panel through the page instead.
+ * PlanarAlly's compendium system: typed in mod API 0.7 (toggle, getEntry, openRuleAt, listEntries, ...).
+ * Every function is still checked before use: PlanarAlly versions before 0.7 may not hand it to mods,
+ * and then it is looked for on the `systems` PlanarAlly puts on `window` (the same registry). Without
+ * either, the sheet works the panel through the page instead.
  */
+type CompendiumSystem = Partial<GameApi["systems"]["compendium"]>;
+
 function compendiumSystem(api: GameApi | undefined): CompendiumSystem | undefined {
-    const fromApi = (api?.systems as unknown as Record<string, unknown> | undefined)?.["compendium"];
-    const fromWindow = (window as unknown as { systems?: Record<string, unknown> }).systems?.["compendium"];
-    return (fromApi ?? fromWindow) as CompendiumSystem | undefined;
+    const fromApi = (api?.systems as Partial<GameApi["systems"]> | undefined)?.compendium;
+    const fromWindow = (window as unknown as { systems?: { compendium?: CompendiumSystem } }).systems?.compendium;
+    return fromApi ?? fromWindow;
 }
 
 /** True once the rules blocks are loaded, i.e. rules text lives in the compendium (reactive, for the sheet). */
@@ -310,7 +305,9 @@ function registeredRef(kind: RuleKind, name: string): string | undefined {
     const direct = ruleRef(kind, name);
     if (compendium?.getEntry?.(direct)) return direct;
     const id = ruleId(kind, name);
-    return compendium?.listEntries?.().find((e) => e.id === id && (e.mod === modTag || e.book === BOOK))?.ref;
+    // The book's name is `collection` in mod API 0.7, `book` before it.
+    const inBook = (e: { collection?: string; book?: string }): boolean => e.collection === BOOK || e.book === BOOK;
+    return compendium?.listEntries?.().find((e) => e.id === id && (e.mod === modTag || inBook(e)))?.ref;
 }
 
 /**

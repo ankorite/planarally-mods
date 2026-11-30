@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LocalId } from "@planarally/mod-api";
+import type { GameApi, LocalId } from "@planarally/mod-api";
 import { ref, watch, computed, onBeforeUnmount, provide } from "vue";
 
 import { applySheetAccess, isCharacterShape, isDm as viewerIsDm } from "./access";
@@ -763,11 +763,10 @@ function resyncAuras(): void {
  */
 function renameShape(id: LocalId, name: string): string {
     if (!name) return "";
-    const props = (
-        api.systems as unknown as {
-            properties?: { setName?: (id: number, name: string, sync: { ui: boolean; server: boolean }) => void };
-        }
-    ).properties;
+    // Typed since mod API 0.7; checked, as an older server may not hand it to mods.
+    const props = (api.systems as Partial<GameApi["systems"]>).properties as
+        | Partial<GameApi["systems"]["properties"]>
+        | undefined;
     if (!props || typeof props.setName !== "function")
         return "Token not renamed (no properties.setName on this server).";
     try {

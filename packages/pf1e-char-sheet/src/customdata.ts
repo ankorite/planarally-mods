@@ -260,22 +260,33 @@ interface RawElement {
     pending?: unknown;
 }
 
+// addElement / updateValue / removeElement are typed since mod API 0.7. The token's elements are read
+// from `systemsState.customData.readonly.data` there (typed, and the same map PlanarAlly's own
+// `customData.export()` returns), else through `export()`; a server with neither can't be written.
 interface RealCustomData {
-    export(shape: number): RawElement[];
+    elements(shape: number): RawElement[];
     addElement(element: Record<string, unknown>, server: boolean): void;
     updateValue(shape: number, elementId: number, value: unknown, server: boolean): void;
     removeElement(shape: number, elementId: number, server: boolean): void;
 }
 
 function realCustomData(api: GameApi): RealCustomData | undefined {
-    const cd = (api.systems as unknown as { customData?: Partial<RealCustomData> }).customData;
+    const cd = (api.systems as unknown as { customData?: Partial<RealCustomData> & { export?: unknown } }).customData;
     if (!cd) return undefined;
     const ok =
-        typeof cd.export === "function" &&
         typeof cd.addElement === "function" &&
         typeof cd.updateValue === "function" &&
         typeof cd.removeElement === "function";
-    return ok ? (cd as RealCustomData) : undefined;
+    const state = (api.systemsState as Partial<GameApi["systemsState"]>).customData?.readonly?.data;
+    const exported = typeof cd.export === "function" ? (cd.export as (shape: number) => RawElement[]) : undefined;
+    if (!ok || (!state && !exported)) return undefined;
+    return {
+        elements: (shape) =>
+            state ? ((state.get(shape as LocalId) ?? []) as unknown as RawElement[]) : exported!.call(cd, shape),
+        addElement: (element, server) => cd.addElement!(element, server),
+        updateValue: (shape, elementId, value, server) => cd.updateValue!(shape, elementId, value, server),
+        removeElement: (shape, elementId, server) => cd.removeElement!(shape, elementId, server),
+    };
 }
 
 export interface CdOutcome {
@@ -289,7 +300,7 @@ const key = (prefix: string, name: string): string => `${prefix.toLowerCase()}|$
 
 /** Our own elements on this token. UI placeholder rows (`pending`) and other sources are ignored. */
 function ours(cd: RealCustomData, shape: LocalId): RawElement[] {
-    return cd.export(shape).filter((e) => e.source === CD_SOURCE && e.pending === undefined);
+    return cd.elements(shape).filter((e) => e.source === CD_SOURCE && e.pending === undefined);
 }
 
 /**

@@ -89,7 +89,7 @@ function onTrackerUpdated(payload: unknown): void {
 
     let tracker;
     try {
-        tracker = api.systems.trackers.get(id, p.trackerId as TrackerId, false);
+        tracker = api.systems.trackers.get(id, p.trackerId as TrackerId);
     } catch {
         return;
     }

@@ -83,8 +83,8 @@ importers:
   packages/pf1e-char-sheet:
     dependencies:
       '@planarally/mod-api':
-        specifier: ^0.6.0
-        version: 0.6.0(vue@3.5.43(typescript@6.0.3))
+        specifier: ^0.7.0
+        version: 0.7.0(vite@8.3.2(@types/node@24.19.0)(sass-embedded@1.105.1)(sass@1.105.1))(vue@3.5.43(typescript@6.0.3))
       vue:
         specifier: ^3.5.43
         version: 3.5.43(typescript@6.0.3)
@@ -547,10 +547,14 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
-  '@planarally/mod-api@0.6.0':
-    resolution: {integrity: sha512-5FFjuYIaRGGs637XnHqJpSr0p1AOA6IiPWD7Cr7v1rapJvBwjZrDX6GmBW+d5KvuUe5w1HSgi5XlOcfjOsRHEQ==}
+  '@planarally/mod-api@0.7.0':
+    resolution: {integrity: sha512-GomPLIcG3v0/IkybAeBVJjCNXla4SRkldPiOlVo9G3LsVQC1PYd2h/OW7RIMaQSZQLmM3Yu3qzg5HoIg+J8mJw==}
     peerDependencies:
+      vite: ^8.0.0
       vue: ^3.5.0
+    peerDependenciesMeta:
+      vite:
+        optional: true
 
   '@rolldown/binding-android-arm-eabi@1.2.12':
     resolution: {integrity: sha512-dB/a1214qKfHMXCpgqR4OZT+jS4kTyEXbQGJPqzobt5EwH5rX080pxE37alt3RzvR1bf1Yz/yGqRfrYAxuPw0A==}
@@ -1635,9 +1639,11 @@ snapshots:
     dependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@planarally/mod-api@0.6.0(vue@3.5.43(typescript@6.0.3))':
+  '@planarally/mod-api@0.7.0(vite@8.3.2(@types/node@24.19.0)(sass-embedded@1.105.1)(sass@1.105.1))(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       vue: 3.5.43(typescript@6.0.3)
+    optionalDependencies:
+      vite: 8.3.2(@types/node@24.19.0)(sass-embedded@1.105.1)(sass@1.105.1)
 
   '@rolldown/binding-android-arm-eabi@1.2.12':
     optional: true

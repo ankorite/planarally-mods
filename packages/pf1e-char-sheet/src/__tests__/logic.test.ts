@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyAdjustments, hitDice, leadingDamage, stackEffects } from "../adjustments";
 import { naturalOf } from "../crits";
 import { buildSheet, cdName, damageFormula, iterativeBonuses, ordinal } from "../customdata";
-import { holdCustomDataLease } from "../customdata";
+import { holdCustomDataLease, syncCustomData } from "../customdata";
 import { emptyCharacter, type AdjustmentEffect, type PF1Character } from "../data";
 import { carryUsesLeft, refillsDaily, resourceLabel, trackedKeys, usesLeft } from "../resources";
 import { MissingFieldsError, RollError, hasNativeDice, rollNative } from "../roll";
@@ -322,5 +322,37 @@ describe("mod API 0.6", () => {
             [[7], "pf1e-sheet"],
             [[], "pf1e-sheet"],
         ]);
+    });
+
+    it("writes Custom Data reading the token's elements from the typed state, or export() on older servers", () => {
+        const make = (typed: boolean) => {
+            const elements = [
+                { id: 1, source: "pf1e-sheet", prefix: "/", name: "Will", kind: "number", value: 3 },
+                { id: 2, source: "pf1e-sheet", prefix: "/", name: "Old", kind: "number", value: 1 },
+                { id: 3, source: "manual", prefix: "/", name: "Mine", kind: "number", value: 9 },
+            ];
+            const log: string[] = [];
+            const customData: Record<string, unknown> = {
+                addElement: (e: { name: string }) => log.push(`add ${e.name}`),
+                updateValue: (_s: number, id: number, v: unknown) => log.push(`update ${id}=${String(v)}`),
+                removeElement: (_s: number, id: number) => log.push(`remove ${id}`),
+            };
+            if (!typed) customData["export"] = () => elements;
+            const api = {
+                systems: { customData },
+                systemsState: typed ? { customData: { readonly: { data: new Map([[5, elements]]) } } } : {},
+                getGlobalId: () => "g5",
+            };
+            return { api: api as never, log };
+        };
+        for (const typed of [true, false]) {
+            const { api, log } = make(typed);
+            const out = syncCustomData(api, 5 as never, [
+                { prefix: "/", name: "Will", kind: "number", value: 4 },
+                { prefix: "/", name: "New", kind: "number", value: 2 },
+            ]);
+            expect(out).toMatchObject({ added: 1, updated: 1, removed: 1 });
+            expect(log).toEqual(["update 1=4", "add New", "remove 2"]); // "Mine" (another source) untouched
+        }
     });
 });

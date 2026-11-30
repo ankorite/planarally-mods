@@ -1,10 +1,9 @@
 import type { GameApi, LocalId, Sync, Tracker, TrackerId } from "@planarally/mod-api";
 
-// HP <-> tracker sync. The tracker system is typed by @planarally/mod-api (get / update / remove, and
-// "tracker:added" / "tracker:updated" / "tracker:removed" on `api.eventBus`, emitted AFTER the change
-// has been applied). Finding the HP tracker by name on any token, and creating one, also need `getAll`
-// and `add`: PlanarAlly has them at runtime but the published types don't list them yet, so they are
-// checked before use and a server without them degrades gracefully.
+// HP <-> tracker sync. The tracker system is typed by @planarally/mod-api (get / getAll / add / update /
+// remove since 0.7, and "tracker:added" / "tracker:updated" / "tracker:removed" on `api.eventBus`,
+// emitted AFTER the change has been applied). Servers from before 0.7 may lack `getAll` / `add`, so
+// they are checked before use and a server without them degrades gracefully.
 
 /** The HP tracker is matched by name (case-insensitive) so it also adopts a hand-made one. */
 export const HP_TRACKER_NAME = "hp";
@@ -16,17 +15,20 @@ export function isHpTrackerName(name: unknown): boolean {
 /** A tracker as listed by `getAll`; `temporary` is only set on records PA's UI created. */
 export type ListedTracker = Tracker & { temporary?: boolean };
 
-/** The runtime-only tracker functions the published types don't list (yet). */
+/**
+ * `getAll` as the sheet reads it (PlanarAlly's UI-made records can carry `temporary`, which the published
+ * type leaves out), and `add` with the `temporary: false` older servers expect on a new tracker.
+ */
 interface TrackerExtras {
-    getAll(shape: LocalId): ListedTracker[];
+    getAll(shape: LocalId): readonly ListedTracker[];
     add(shape: LocalId, tracker: Tracker & { temporary: boolean }, sync: Sync): void;
 }
 
-type FullTrackerSystem = GameApi["systems"]["trackers"] & TrackerExtras;
+type FullTrackerSystem = Omit<GameApi["systems"]["trackers"], "getAll" | "add"> & TrackerExtras;
 
 /** The tracker system with `getAll` / `add`, or undefined if this server doesn't have them. */
 export function realTrackers(api: GameApi): FullTrackerSystem | undefined {
-    const t = api.systems.trackers as GameApi["systems"]["trackers"] & Partial<TrackerExtras>;
+    const t = api.systems.trackers as Partial<FullTrackerSystem>;
     const ok = typeof t.getAll === "function" && typeof t.add === "function" && typeof t.update === "function";
     return ok ? (t as FullTrackerSystem) : undefined;
 }

@@ -1,14 +1,12 @@
-import type { GameApi } from "@planarally/mod-api";
+import type { DataBlockAccess, GameApi } from "@planarally/mod-api";
 
 /**
  * Whether the viewer is the DM. A DM who has switched to "fake player" (to preview what players see)
- * counts as a player. `isDm` / `isFakePlayer` live on PlanarAlly's game state but aren't in the
- * published types yet. Reads reactive state, so it can be used inside a Vue `computed`.
+ * counts as a player. Reads reactive state, so it can be used inside a Vue `computed`.
  */
 export function isDm(api: GameApi): boolean {
-    const game = (api.systemsState as unknown as { game?: { reactive?: { isDm?: boolean; isFakePlayer?: boolean } } })
-        .game;
-    return game?.reactive?.isDm === true && game.reactive.isFakePlayer !== true;
+    const game = (api.systemsState as Partial<GameApi["systemsState"]>).game?.reactive;
+    return game?.isDm === true && game.isFakePlayer !== true;
 }
 
 /** Whether a shape is a PlanarAlly character (gets the full sheet) rather than a monster/NPC token. */
@@ -22,26 +20,21 @@ export function isCharacterShape(api: GameApi, shape: Parameters<GameApi["getSha
 
 // ---- who may read and write a token's sheet ------------------------------------------------------
 //
-// PlanarAlly's dev branch (Nov 2026, after mod API 0.6) gives DataBlocks access levels: "dm", "owner"
+// Mod API 0.7 (PlanarAlly's dev branch since Nov 2026) gives DataBlocks access levels: "dm", "owner"
 // (users with edit access to the token) or "room". A shape DataBlock defaults to "owner" for both, which
 // suits a character's sheet. A monster's or NPC's sheet is the DM's: until now only its tab was hidden
 // from players, so a player with edit access to the token could still read its stat block. With access
 // levels the DM's client makes those sheets "dm" for both, and a token that has since become a character
-// "owner" again. The published mod API types don't have access levels yet, so they're described here,
-// and a server without them is left alone.
+// "owner" again. A server from before mod API 0.7 has no access levels and is left alone.
 
-export type SheetAccessLevel = "dm" | "owner" | "room";
-
-export interface SheetAccess {
-    read: SheetAccessLevel;
-    write: SheetAccessLevel;
-}
+export type SheetAccess = DataBlockAccess;
 
 /** The access a token's sheet should have: its owners' for a character, the DM's for anything else. */
 export function sheetAccess(character: boolean): SheetAccess {
     return character ? { read: "owner", write: "owner" } : { read: "dm", write: "dm" };
 }
 
+/** A sheet DataBlock as this client has it; `access` / `setAccess` are missing on servers before 0.7. */
 interface AccessibleBlock {
     existsOnServer: boolean;
     access?: SheetAccess | null;
@@ -76,10 +69,10 @@ export async function applySheetAccess(
     const shapeId = api.getGlobalId(shape);
     if (!shapeId) return "no-sheet";
     const repr = { category: "shape", shape: shapeId, name: sheetName } as const;
-    let block = api.getDataBlock(repr) as unknown as AccessibleBlock | undefined;
+    let block = api.getDataBlock(repr) as AccessibleBlock | undefined;
     for (let waited = 0; waited < waitMs && !block; waited += 250) {
         await new Promise((r) => setTimeout(r, 250));
-        block = api.getDataBlock(repr) as unknown as AccessibleBlock | undefined;
+        block = api.getDataBlock(repr) as AccessibleBlock | undefined;
     }
     if (!block) return "no-sheet";
     if (typeof block.setAccess !== "function") return "unsupported";

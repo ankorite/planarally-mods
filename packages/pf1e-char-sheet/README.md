@@ -18,7 +18,8 @@ during play.
 Requirements:
 
 - A PlanarAlly server with the mod API (the `dev` branch or a release that includes mods). Built against
-  mod API 0.6; older servers (0.2 to 0.5) still work, without one-click shared rolls.
+  mod API 0.7. Older servers (0.2 to 0.6) still work, with what they have: one-click shared rolls need
+  0.6, DM-only monster sheets and the API for other mods need 0.7.
 - Hero Lab Classic, exporting with File > Custom Output > Export XML. Export with Hero Lab's own
   adjustments switched off and use the sheet's Adjustments tab instead, or they count twice.
 
@@ -484,8 +485,8 @@ feet.
 - **The full sheet** only appears on characters the viewer can edit; the DM can always see it.
 - **The limited sheet** (monsters and NPCs) appears on every other token, for the DM only. A DM
   previewing as a "fake player" doesn't see it.
-- **The sheet data itself:** on a PlanarAlly with DataBlock access levels (the `dev` branch from
-  November 2026), the server enforces this too. A character's sheet can be read and changed by the
+- **The sheet data itself:** on a PlanarAlly with DataBlock access levels (mod API 0.7), the
+  server enforces this too. A character's sheet can be read and changed by the
   users who can edit the token (PlanarAlly's default). A monster's or NPC's sheet is made **DM only**:
   a new one is created that way, and an older one is switched over when the DM opens it, as is a
   token that has since become a character (back to its owners). Without access levels, only the tab
@@ -529,7 +530,7 @@ Wide tables scroll inside their own container.
 
 ## For other mods
 
-On a PlanarAlly with `provideApi` (the `dev` branch from November 2026), the sheet offers a read-only
+On a PlanarAlly with `provideApi` (mod API 0.7), the sheet offers a read-only
 API to other mods under its tag, `pf1e-sheet`. A combat tracker or a homebrew-rules mod can read a
 character's numbers without parsing Hero Lab files itself:
 

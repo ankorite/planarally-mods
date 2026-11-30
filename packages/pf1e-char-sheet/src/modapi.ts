@@ -6,8 +6,8 @@ import { buildSheet, type SheetNames } from "./customdata";
 import { DATA_BLOCK_NAME, type PF1Character } from "./data";
 import { ruleText, type RuleKind } from "./rules";
 
-// What other mods can read from the sheet, through PlanarAlly's `provideApi` / `getModApi` (PlanarAlly's
-// dev branch, Nov 2026, after mod API 0.6). Another mod gets it with
+// What other mods can read from the sheet, through PlanarAlly's `provideApi` / `getModApi` (mod API 0.7).
+// Another mod gets it with
 //
 //     const pf1e = api.getModApi<Pf1eSheetApi>("pf1e-sheet");
 //
@@ -78,7 +78,8 @@ export function createSheetApi(api: GameApi, modVersion: string | undefined): Pf
  * (PlanarAlly also removes it when the mod unloads).
  */
 export function provideSheetApi(api: GameApi, modVersion: string | undefined): (() => void) | undefined {
-    const provide = (api as unknown as { provideApi?: (provided: object) => () => void }).provideApi;
+    // Servers from before mod API 0.7 don't have it.
+    const provide = (api as Partial<GameApi>).provideApi;
     if (typeof provide !== "function") return undefined;
     try {
         return provide.call(api, createSheetApi(api, modVersion));
